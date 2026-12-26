@@ -1,0 +1,35 @@
+{
+  "name": "musicbotv1",
+  "version": "1.0.0",
+  "description": "Production-grade, low-latency Discord Music Bot powered by discord.js v14 and Shoukaku for Lavalink v4",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts",
+    "sync-commands": "tsx src/deploy.ts",
+    "sync-commands:dry": "tsx src/deploy.ts --dry-run"
+  },
+  "keywords": [
+    "discord",
+    "music-bot",
+    "lavalink",
+    "shoukaku",
+    "typescript"
+  ],
+  "author": "Ranvir <https://ranvirpardeshi.vercel.app>",
+  "homepage": "https://ranvirpardeshi.vercel.app",
+  "license": "MIT",
+  "dependencies": {
+    "discord.js": "^14.18.0",
+    "dotenv": "^16.4.7",
+    "shoukaku": "^4.3.0",
+    "spotify-url-info": "^3.3.3",
+    "youtube-dl-exec": "^3.1.20"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  }
+}

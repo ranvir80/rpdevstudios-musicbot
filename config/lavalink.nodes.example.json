@@ -1,0 +1,26 @@
+[
+  {
+    "name": "Node-1-Main",
+    "host": "127.0.0.1",
+    "port": 2333,
+    "password": "change_me_password",
+    "secure": false,
+    "group": "default"
+  },
+  {
+    "name": "Node-2-Backup",
+    "host": "lava-v4.example.com",
+    "port": 443,
+    "password": "change_me_password",
+    "secure": true,
+    "group": "default"
+  },
+  {
+    "name": "Node-3-EU",
+    "host": "eu-node.example.com",
+    "port": 2333,
+    "password": "change_me_password",
+    "secure": false,
+    "group": "eu"
+  }
+]

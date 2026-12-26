@@ -1,0 +1,10 @@
+import { EmbedBuilder } from 'discord.js';
+import { CompactTrack, RepeatMode } from '../types';
+export declare function formatTrackDuration(track: CompactTrack): string;
+export declare function createNowPlayingEmbed(track: CompactTrack, queueLength?: number, repeatMode?: RepeatMode, autoplay?: boolean, volume?: number, paused?: boolean): EmbedBuilder;
+export declare function createTrackAddedEmbed(track: CompactTrack, positionInQueue: number, startedImmediately?: boolean): EmbedBuilder;
+export declare function createPlaylistAddedEmbed(playlistName: string, trackCount: number, totalDurationMs: number, droppedCount?: number, source?: string): EmbedBuilder;
+export declare function createQueueEmbed(current: CompactTrack | null, tracks: CompactTrack[], page: number, pageSize?: number, repeatMode?: RepeatMode, autoplay?: boolean): EmbedBuilder;
+export declare function createSuccessEmbed(message: string): EmbedBuilder;
+export declare function createErrorEmbed(message: string): EmbedBuilder;
+export declare function createInfoEmbed(message: string): EmbedBuilder;
