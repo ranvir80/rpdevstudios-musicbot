@@ -19,7 +19,8 @@ A fast, clean, minimal **Jockie Music–style** Discord music bot powered by **T
 ```text
 /play <query> [engine]
    │
-   ├─► 1. Spotify URL?     ──► spotify-url-info (no LavaSrc needed) ──► match on Lavalink
+   ├─► 1. Spotify URL?     ──► Direct Lavalink (LavaSrc/native, prefers nodes that return playable tracks)
+   │                           └─► Fallback: spotify-url-info metadata ──► match on Lavalink (ytm/yt/sc)
    ├─► 2. Normal / URL     ──► LavalinkResolver (ytmsearch → ytsearch → scsearch)
    │                           └─► LavalinkManager races all healthy nodes in parallel (Promise.any)
    │                               and tracks latency + CPU + dropped frames via nodeResolver

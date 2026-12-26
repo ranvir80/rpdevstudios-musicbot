@@ -55,10 +55,13 @@ export declare class LavalinkManager {
     waitForNode(timeoutMs?: number): Promise<Node>;
     /**
      * Resolves a Lavalink identifier by racing all connected nodes in parallel (`Promise.any`).
-     * The fastest healthy node wins immediately (no 3.5s + 3.5s sequential stalls),
-     * and response latency is recorded so future playback prefers the fastest node.
+     * The fastest node returning a genuinely playable result (`track`, non-empty `playlist`,
+     * or non-empty `search`) wins immediately. Nodes returning `empty` or `error` (e.g. missing
+     * a plugin or rate-limited on YouTube) will never beat another healthy node that succeeds.
      */
-    resolveIdentifier(identifier: string, timeoutMs?: number): Promise<LavalinkResponse | null>;
+    resolveIdentifier(identifier: string, timeoutMs?: number, opts?: {
+        requirePlayable?: boolean;
+    }): Promise<LavalinkResponse | null>;
     /**
      * Stops the supervisor, closes all Shoukaku node connections, and removes listeners.
      */

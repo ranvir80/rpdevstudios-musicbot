@@ -87,17 +87,34 @@ class TrackResolver {
             ...options,
             maxPlaylistTracks: options.maxPlaylistTracks ?? this.config.maxPlaylistTracks,
         };
-        // 1. Spotify URLs handled by spotify-url-info (no LavaSrc required).
+        // 1. Spotify URLs: PRIMARY = direct Lavalink (LavaSrc / native plugin across all nodes).
+        //    SECONDARY fallback = spotify-url-info metadata -> matched onto Lavalink search.
         if (this.spotify.isSpotifyUrl(query)) {
-            const spResult = await this.spotify.resolve(query, engineOrder, resolveOptions);
+            try {
+                const directRes = await this.lavalink.resolveSingleIdentifier(query, 'lavalink:spotify', resolveOptions, { requirePlayable: true, timeoutMs: 4_500 });
+                if (directRes.kind === 'track' || directRes.kind === 'playlist' || directRes.kind === 'search') {
+                    const tagged = {
+                        ...directRes,
+                        source: 'spotify',
+                        tracks: directRes.tracks.map((t) => ({ ...t, source: 'spotify' })),
+                    };
+                    this.setCached(cacheKey, tagged);
+                    log.debug(`Resolved Spotify URL directly via Lavalink (${tagged.kind}, ${tagged.tracks.length} track(s)).`);
+                    return tagged;
+                }
+            }
+            catch (err) {
+                log.warn(`Direct Lavalink Spotify resolve error: ${err instanceof Error ? err.message : err}`);
+            }
+            // Secondary fallback: spotify-url-info (avoid re-trying spsearch when direct Lavalink just failed).
+            log.info('Direct Lavalink Spotify resolve returned empty/error; falling back to spotify-url-info.');
+            const nonSpEngines = engineOrder.filter((e) => e !== 'spsearch');
+            const fallbackSearchEngines = nonSpEngines.length > 0 ? nonSpEngines : ['ytmsearch', 'ytsearch', 'scsearch'];
+            const spResult = await this.spotify.resolve(query, fallbackSearchEngines, resolveOptions);
             if (spResult.kind !== 'empty' && spResult.kind !== 'error') {
                 this.setCached(cacheKey, spResult);
-                return spResult;
             }
-            // If LavaSrc is enabled on Lavalink, give it a chance before returning error.
-            if (this.config.defaultSearchEngine !== 'spsearch') {
-                return spResult;
-            }
+            return spResult;
         }
         // 2. Primary Lavalink multi-node resolution with fallback search engines.
         const lavalinkResult = await this.lavalink.resolve(query, engineOrder, resolveOptions);

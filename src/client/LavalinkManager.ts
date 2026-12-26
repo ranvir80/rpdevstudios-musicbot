@@ -313,12 +313,14 @@ export class LavalinkManager {
 
   /**
    * Resolves a Lavalink identifier by racing all connected nodes in parallel (`Promise.any`).
-   * The fastest healthy node wins immediately (no 3.5s + 3.5s sequential stalls),
-   * and response latency is recorded so future playback prefers the fastest node.
+   * The fastest node returning a genuinely playable result (`track`, non-empty `playlist`,
+   * or non-empty `search`) wins immediately. Nodes returning `empty` or `error` (e.g. missing
+   * a plugin or rate-limited on YouTube) will never beat another healthy node that succeeds.
    */
   public async resolveIdentifier(
     identifier: string,
-    timeoutMs = RESOLVE_TIMEOUT_MS
+    timeoutMs = RESOLVE_TIMEOUT_MS,
+    opts?: { requirePlayable?: boolean }
   ): Promise<LavalinkResponse | null> {
     await this.waitForNode();
     const candidates = this.getConnectedNodes();
@@ -326,12 +328,27 @@ export class LavalinkManager {
       throw new Error(this.buildNoNodeError());
     }
 
+    const requirePlayable = opts?.requirePlayable ?? true;
     const timers: NodeJS.Timeout[] = [];
+    let settled = false;
+    let fallbackEmpty: LavalinkResponse | null = null;
+    let fallbackError: LavalinkResponse | null = null;
+
+    const isPlayable = (res: LavalinkResponse | null | undefined): boolean => {
+      if (!res) return false;
+      if (res.loadType === 'track') return true;
+      if (res.loadType === 'playlist') return Array.isArray(res.data?.tracks) && res.data.tracks.length > 0;
+      if (res.loadType === 'search') return Array.isArray(res.data) && res.data.length > 0;
+      return false;
+    };
+
     const racePromises = candidates.map((node) => {
       const startedAt = Date.now();
       return new Promise<LavalinkResponse | null>((resolve, reject) => {
         const timer = setTimeout(() => {
-          this.nodeCooldowns.set(node.name, Date.now() + SLOW_NODE_COOLDOWN_MS);
+          if (!settled) {
+            this.nodeCooldowns.set(node.name, Date.now() + SLOW_NODE_COOLDOWN_MS);
+          }
           reject(new Error(`Node "${node.name}" timed out after ${timeoutMs}ms`));
         }, timeoutMs);
         timers.push(timer);
@@ -341,14 +358,28 @@ export class LavalinkManager {
           .then((res) => {
             clearTimeout(timer);
             const elapsed = Date.now() - startedAt;
-            const prev = this.nodeLatencyMs.get(node.name) ?? elapsed;
-            this.nodeLatencyMs.set(node.name, Math.round(prev * 0.6 + elapsed * 0.4));
-            this.nodeCooldowns.delete(node.name);
+            if (!settled) {
+              const prev = this.nodeLatencyMs.get(node.name) ?? elapsed;
+              this.nodeLatencyMs.set(node.name, Math.round(prev * 0.6 + elapsed * 0.4));
+              this.nodeCooldowns.delete(node.name);
+            }
+
+            if (requirePlayable && !isPlayable(res)) {
+              const lt = res?.loadType;
+              if (lt === 'empty') fallbackEmpty = res ?? null;
+              else if (lt === 'error') fallbackError = res ?? null;
+              reject(new Error(`Node "${node.name}" returned non-playable loadType=${lt ?? 'null'}`));
+              return;
+            }
+
+            settled = true;
             resolve(res ?? null);
           })
           .catch((err) => {
             clearTimeout(timer);
-            this.nodeCooldowns.set(node.name, Date.now() + SLOW_NODE_COOLDOWN_MS);
+            if (!settled) {
+              this.nodeCooldowns.set(node.name, Date.now() + SLOW_NODE_COOLDOWN_MS);
+            }
             reject(err);
           });
       });
@@ -357,6 +388,11 @@ export class LavalinkManager {
     try {
       return await Promise.any(racePromises);
     } catch (aggregateErr) {
+      settled = true;
+      if (requirePlayable && (fallbackEmpty || fallbackError)) {
+        // At least one node responded validly (with empty/error) — let caller fall back cleanly.
+        return fallbackEmpty ?? fallbackError;
+      }
       const msg =
         aggregateErr instanceof AggregateError
           ? aggregateErr.errors
@@ -366,6 +402,7 @@ export class LavalinkManager {
       log.warn(`All connected Lavalink nodes failed for "${identifier}": ${msg}`);
       throw new Error('All connected Lavalink nodes failed to resolve this query.');
     } finally {
+      settled = true;
       for (const timer of timers) clearTimeout(timer);
     }
   }

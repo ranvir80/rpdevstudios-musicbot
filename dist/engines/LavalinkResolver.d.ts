@@ -5,5 +5,8 @@ export declare class LavalinkResolver {
     private readonly lavalink;
     constructor(lavalink: LavalinkManager);
     resolve(query: string, engines: SearchEngine[], options: ResolveOptions): Promise<ResolveResult>;
-    resolveSingleIdentifier(identifier: string, engineLabel: string, options: ResolveOptions): Promise<ResolveResult>;
+    resolveSingleIdentifier(identifier: string, engineLabel: string, options: ResolveOptions, resolveOpts?: {
+        requirePlayable?: boolean;
+        timeoutMs?: number;
+    }): Promise<ResolveResult>;
 }

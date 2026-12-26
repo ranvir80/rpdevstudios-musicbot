@@ -27,8 +27,8 @@ class LavalinkResolver {
             ? { kind: 'error', message: lastError }
             : { kind: 'empty' };
     }
-    async resolveSingleIdentifier(identifier, engineLabel, options) {
-        const response = await this.lavalink.resolveIdentifier(identifier);
+    async resolveSingleIdentifier(identifier, engineLabel, options, resolveOpts) {
+        const response = await this.lavalink.resolveIdentifier(identifier, resolveOpts?.timeoutMs, { requirePlayable: resolveOpts?.requirePlayable ?? true });
         if (!response || response.loadType === shoukaku_1.LoadType.EMPTY) {
             return { kind: 'empty' };
         }

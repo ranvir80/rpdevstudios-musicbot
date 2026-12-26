@@ -40,9 +40,14 @@ export class LavalinkResolver {
   public async resolveSingleIdentifier(
     identifier: string,
     engineLabel: string,
-    options: ResolveOptions
+    options: ResolveOptions,
+    resolveOpts?: { requirePlayable?: boolean; timeoutMs?: number }
   ): Promise<ResolveResult> {
-    const response = await this.lavalink.resolveIdentifier(identifier);
+    const response = await this.lavalink.resolveIdentifier(
+      identifier,
+      resolveOpts?.timeoutMs,
+      { requirePlayable: resolveOpts?.requirePlayable ?? true }
+    );
     if (!response || response.loadType === LoadType.EMPTY) {
       return { kind: 'empty' };
     }
